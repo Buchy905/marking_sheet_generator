@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Marking Sheet Generator for Ontario Curriculum (KTCA) - Standalone HTML Application">
+    <title>Marking Sheet Generator</title>
+    <style>
+/* Main application styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background-color: #f5f5f5;
+}
+.app-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+.app-header h1 {
+    margin-bottom: 0.5rem;
+    font-size: 2.5rem;
+    font-weight: 300;
+}
+.app-header p {
+    opacity: 0.9;
+    font-size: 1.1rem;
+}
+.app-main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+.section {
+    background: white;
+    margin-bottom: 2rem;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+.section h2 {
+    color: #667eea;
+    margin-bottom: 1.5rem;
+    font-size: 1.8rem;
+    font-weight: 500;
+    border-bottom: 2px solid #e9ecef;
+    padding-bottom: 0.5rem;
+}
+/* Form elements */
+.form-group {
+    margin-bottom: 1.5rem;
+}
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: #495057;
+}
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+.form-control:focus {
+    outline: 0;
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+/* Buttons */
+.btn {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    margin: 0.25rem;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+.btn-primary {
+    color: white;
+    background-color: #667eea;
+    border-color: #667eea;
+}
+.btn-primary:hover {
+    background-color: #5a67d8;
+    border-color: #5a67d8;
+}
+.btn-secondary {
+    color: #6c757d;
+    background-color: transparent;
+    border-color: #6c757d;
+}
+.btn-secondary:hover {
+    color: white;
+    background-color: #6c757d;
+}
+.btn-success {
+    color: white;
+    background-color: #28a745;
+    border-color: #28a745;
+}
+.btn-success:hover {
+    background-color: #218838;
+    border-color: #1e7e34;
+}
+.btn-danger {
+    color: white;
+    background-color: #dc3545;
+    border-color: #dc3545;
+}
+.btn-danger:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+}
+/* Grid system */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin: -0.75rem;
+}
+.col {
+    flex: 1;
+    padding: 0.75rem;
+}
+.col-2 { flex: 0 0 16.666667%; }
+.col-3 { flex: 0 0 25%; }
+.col-4 { flex: 0 0 33.333333%; }
+.col-6 { flex: 0 0 50%; }
+.col-8 { flex: 0 0 66.666667%; }
+.col-12 { flex: 0 0 100%; }
+/* Utilities */
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 0.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.mb-3 { margin-bottom: 1.5rem; }
+.mt-2 { margin-top: 1rem; }
+.mt-3 { margin-top: 1.5rem; }
+.d-none { display: none; }
+.d-block { display: block; }
+.d-flex { display: flex; }
+.align-items-center { align-items: center; }
+.justify-content-between { justify-content: space-between; }
+</style>
+    <style>
+/* Component-specific styles */
+/* Unit Cards */
+.unit-card {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    background-color: #f8f9fa;
+}
+.unit-header {
+    margin-bottom: 1rem;
+}
+.unit-name {
+    font-size: 1.2rem;
+    font-weight: 500;
+}
+/* Assignment Headers */
+.assignment-headers {
+    background: #f8f9fa;
+    border: 2px solid #e9ecef;
+    border-radius: 4px 4px 0 0;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0;
+    font-size: 0.9rem;
+}
+.assignment-headers .row {
+    margin: 0;
+}
+.assignment-headers .col-2,
+.assignment-headers .col-3 {
+    padding: 0 0.375rem;
+}
+/* Assignment Rows */
+.assignment-row {
+    background: white;
+    border: 1px solid #dee2e6;
+    border-top: none;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0;
+}
+.assignment-row:last-of-type {
+    border-radius: 0 0 4px 4px;
+    margin-bottom: 1rem;
+}
+.assignment-row:hover {
+    background-color: #f8f9fa;
+}
+.assignments-list .assignment-row:only-child {
+    border-top: 1px solid #dee2e6;
+    border-radius: 0 0 4px 4px;
+}
+.assignment-name {
+    font-weight: 500;
+}
+.assignment-mark {
+    text-align: center;
+}
+.assignments-container h4 {
+    color: #6c757d;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+}
+/* Weights container */
+.weights-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+.weight-input {
+    text-align: center;
+    margin-top: 0.25rem;
+}
+/* Export section */
+.export-info {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    border: 1px solid #bbdefb;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+.export-info p {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: #1976d2;
+}
+.export-info ul {
+    margin-bottom: 0;
+    padding-left: 1.5rem;
+}
+.export-info li {
+    margin-bottom: 0.25rem;
+    color: #424242;
+}
+.export-preview {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 1rem;
+    margin: 1rem 0;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    overflow-x: auto;
+}
+.export-options {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+/* Calculate up to section */
+.calculate-section {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 2px dashed #667eea;
+    border-radius: 8px;
+    padding: 2rem;
+    margin: 2rem 0;
+    text-align: center;
+}
+.calculate-section h3 {
+    color: #667eea;
+    margin-bottom: 1rem;
+}
+.calculate-dropdown {
+    max-width: 300px;
+    margin: 0 auto;
+}
+.current-grade-display {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+.grade-categories {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 1rem;
+}
+.grade-category {
+    text-align: center;
+    padding: 0.5rem;
+}
+.grade-category .label {
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+}
+.grade-category .value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #667eea;
+}
+.overall-grade {
+    text-align: center;
+    padding: 1rem;
+    border-top: 2px solid #e9ecef;
+}
+.overall-grade .value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #28a745;
+}
+.overall-grade .label {
+    font-size: 1.1rem;
+    color: #6c757d;
+}
+/* Small labels */
+.small {
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+    display: block;
+}
+/* Button variations */
+.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .assignment-row .row {
+        flex-direction: column;
+    }
+    .assignment-row .col-3,
+    .assignment-row .col-2,
+    .assignment-row .col-1 {
+        flex: 0 0 100%;
+        margin-bottom: 0.5rem;
+    }
+    .weights-container {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .grade-categories {
+        flex-direction: column;
+        gap: 1rem;
+    }
+}
+</style>
+    <style>
+/* Responsive design for mobile and tablet devices */
+/* Tablet styles */
+@media (max-width: 992px) {
+    .app-main {
+        padding: 1rem;
+    }
+    .section {
+        padding: 1.5rem;
+    }
+    .app-header h1 {
+        font-size: 2rem;
+    }
+    .row {
+        margin: -0.5rem;
+    }
+    .col {
+        padding: 0.5rem;
+    }
+    /* Stack unit assignment forms vertically on tablets */
+    .assignment-row .row {
+        margin: -0.25rem;
+    }
+    .assignment-row .col-2 {
+        flex: 0 0 50%;
+    }
+}
+/* Mobile styles */
+@media (max-width: 768px) {
+    .app-header {
+        padding: 1.5rem 1rem;
+    }
+    .app-header h1 {
+        font-size: 1.8rem;
+    }
+    .app-header p {
+        font-size: 1rem;
+    }
+    .app-main {
+        padding: 0.5rem;
+    }
+    .section {
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+    .section h2 {
+        font-size: 1.5rem;
+    }
+    /* Stack all columns vertically on mobile */
+    .row {
+        flex-direction: column;
+    }
+    .col,
+    .col-2,
+    .col-3,
+    .col-4,
+    .col-6,
+    .col-8,
+    .col-12 {
+        flex: 0 0 100%;
+        margin-bottom: 1rem;
+    }
+    /* Assignment rows stack vertically */
+    .assignment-row {
+        padding: 0.75rem;
+    }
+    .assignment-row .row {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .assignment-row .col-3,
+    .assignment-row .col-2,
+    .assignment-row .col-1 {
+        flex: 0 0 100%;
+    }
+    /* Make form controls larger for touch */
+    .form-control {
+        padding: 1rem;
+        font-size: 1.1rem;
+    }
+    .btn {
+        padding: 1rem 1.5rem;
+        font-size: 1.1rem;
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+    .btn-sm {
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        width: auto;
+    }
+    /* Weights container on mobile */
+    .weights-container {
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .weight-input {
+        width: 100% !important;
+    }
+    /* Current grade display on mobile */
+    .grade-categories {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .grade-category {
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+    .grade-category .value {
+        font-size: 1.8rem;
+    }
+    .overall-grade .value {
+        font-size: 2rem;
+    }
+    /* Export preview on mobile */
+    .export-preview {
+        font-size: 0.8rem;
+        overflow-x: scroll;
+        white-space: nowrap;
+    }
+    .export-options {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    /* Calculate section on mobile */
+    .calculate-section {
+        padding: 1rem;
+    }
+    .calculate-dropdown {
+        max-width: 100%;
+    }
+    /* Unit cards on mobile */
+    .unit-header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: stretch !important;
+    }
+    .unit-name {
+        max-width: 100% !important;
+    }
+}
+/* Extra small mobile styles */
+@media (max-width: 576px) {
+    .app-header {
+        padding: 1rem 0.5rem;
+    }
+    .app-header h1 {
+        font-size: 1.5rem;
+    }
+    .app-main {
+        padding: 0.25rem;
+    }
+    .section {
+        padding: 0.75rem;
+        border-radius: 4px;
+    }
+    .section h2 {
+        font-size: 1.3rem;
+        margin-bottom: 1rem;
+    }
+    .assignment-row {
+        padding: 0.5rem;
+    }
+    .unit-card {
+        padding: 1rem;
+    }
+    /* Smaller text on very small screens */
+    body {
+        font-size: 0.9rem;
+    }
+    .form-control {
+        padding: 0.75rem;
+        font-size: 1rem;
+    }
+    .btn {
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+    }
+}
+/* Landscape phone styles */
+@media (max-width: 768px) and (orientation: landscape) {
+    .app-header {
+        padding: 1rem;
+    }
+    .app-header h1 {
+        font-size: 1.6rem;
+    }
+    /* In landscape, we can afford to use more horizontal space */
+    .assignment-row .row {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .assignment-row .col-3 {
+        flex: 0 0 100%;
+    }
+    .assignment-row .col-2 {
+        flex: 0 0 25%;
+    }
+    .assignment-row .col-1 {
+        flex: 0 0 100%;
+    }
+    .grade-categories {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .grade-category {
+        flex: 0 0 50%;
+    }
+}
+/* Print styles */
+@media print {
+    .app-header {
+        background: none !important;
+        color: black !important;
+        box-shadow: none !important;
+    }
+    .btn,
+    .calculate-section,
+    #export-section {
+        display: none !important;
+    }
+    .section {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+    }
+    .assignment-row {
+        break-inside: avoid;
+    }
+    .unit-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}
+/* Focus and accessibility improvements */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .form-control:focus {
+        border-color: #000 !important;
+        box-shadow: 0 0 0 0.2rem rgba(0, 0, 0, 0.5) !important;
+    }
+    .btn-primary {
+        background-color: #000 !important;
+        border-color: #000 !important;
+    }
+    .section {
+        border: 2px solid #000 !important;
+    }
+}
+</style>
+</head>
+<body>
+    <div id="app">
+        <header class="app-header">
+            <h1>📊 Marking Sheet Generator</h1>
+            <p>Create custom KTCA marking sheets for Ontario curriculum</p>
+        </header>
+        <main class="app-main">
+            <div id="course-setup" class="section">
+            </div>
+            <div id="units-container" class="section">
+            </div>
+            <div id="export-section" class="section">
+            </div>
+        </main>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+// Application configuration
+const CONFIG = {
+    // KATC Categories (matching Excel order)
+    categories: [
+        { key: 'knowledge', label: 'Knowledge', shortLabel: 'K' },
+        { key: 'application', label: 'Application', shortLabel: 'A' },
+        { key: 'thinking', label: 'Thinking', shortLabel: 'T' },
+        { key: 'communication', label: 'Communication', shortLabel: 'C' }
+    ],
+    // Default weights matching Ontario curriculum standards (K, A, T, C order)
+    defaultWeights: {
+        knowledge: 15,
+        application: 25,
+        thinking: 20,
+        communication: 10,
+        cca: 30
+    },
+    // Excel export settings
+    excel: {
+        fileName: 'marking-sheet',
+        sheetName: 'Sheet1',
+        startRow: 1,
+        startCol: 1
+    },
+    // Local storage keys
+    storage: {
+        courseData: 'marking-sheet-course-data',
+        preferences: 'marking-sheet-preferences'
+    }
+};
+// Make config globally available
+window.CONFIG = CONFIG;
+</script>
+    <script>
+// Grade calculation utilities
+class GradeCalculations {
+    static calculateCategoryPercentage(marks, outOf) {
+        const totalMarks = marks.reduce((sum, mark) => sum + (mark || 0), 0);
+        const totalPossible = outOf.reduce((sum, possible) => sum + (possible || 0), 0);
+        if (totalPossible === 0) return 0;
+        return (totalMarks / totalPossible) * 100;
+    }
+    static calculateWeightedGrade(categoryPercentages, weights) {
+        let totalWeightedScore = 0;
+        let totalWeight = 0;
+        Object.keys(categoryPercentages).forEach(category => {
+            if (categoryPercentages[category] > 0) {
+                totalWeightedScore += categoryPercentages[category] * (weights[category] / 100);
+                totalWeight += weights[category];
+            }
+        });
+        if (totalWeight === 0) return 0;
+        return (totalWeightedScore / totalWeight) * 100;
+    }
+    static getAssignmentsUpTo(courseData, assignmentIndex) {
+        const allAssignments = [];
+        let currentIndex = 0;
+        for (const unit of courseData.units) {
+            for (const assignment of unit.assignments) {
+                if (currentIndex <= assignmentIndex) {
+                    allAssignments.push({
+                        ...assignment,
+                        unitName: unit.name,
+                        globalIndex: currentIndex
+                    });
+                }
+                currentIndex++;
+            }
+        }
+        return allAssignments;
+    }
+    static calculateCurrentGrade(courseData, upToAssignmentIndex) {
+        const includedAssignments = this.getAssignmentsUpTo(courseData, upToAssignmentIndex);
+        const categoryTotals = {
+            knowledge: { possible: 0, earned: 0 },
+            thinking: { possible: 0, earned: 0 },
+            communication: { possible: 0, earned: 0 },
+            application: { possible: 0, earned: 0 }
+        };
+        // Sum up all possible points for each category
+        includedAssignments.forEach(assignment => {
+            Object.keys(categoryTotals).forEach(category => {
+                categoryTotals[category].possible += assignment[category] || 0;
+            });
+        });
+        // Calculate percentages (marks would come from Excel, so this is just structure)
+        const categoryPercentages = {};
+        Object.keys(categoryTotals).forEach(category => {
+            categoryPercentages[category] = categoryTotals[category].possible > 0 ? null : 0;
+        });
+        return {
+            categoryTotals,
+            categoryPercentages,
+            overallGrade: null, // Would be calculated from actual marks
+            includedAssignments: includedAssignments.length
+        };
+    }
+    static validateWeights(weights) {
+        const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
+        return Math.abs(total - 100) < 0.01; // Allow for floating point precision
+    }
+    static normalizeWeights(weights) {
+        const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
+        if (total === 0) return weights;
+        const normalized = {};
+        Object.keys(weights).forEach(category => {
+            normalized[category] = (weights[category] / total) * 100;
+        });
+        return normalized;
+    }
+}
+// Make available globally
+window.GradeCalculations = GradeCalculations;
+</script>
+    <script>
+// Input validation utilities
+class Validation {
+    static validateCourseName(courseName) {
+        if (!courseName || courseName.trim().length === 0) {
+            return { valid: false, message: 'Course name is required' };
+        }
+        if (courseName.length > 50) {
+            return { valid: false, message: 'Course name must be 50 characters or less' };
+        }
+        return { valid: true };
+    }
+    static validateUnitName(unitName) {
+        if (!unitName || unitName.trim().length === 0) {
+            return { valid: false, message: 'Unit name is required' };
+        }
+        if (unitName.length > 100) {
+            return { valid: false, message: 'Unit name must be 100 characters or less' };
+        }
+        return { valid: true };
+    }
+    static validateAssignmentName(assignmentName) {
+        if (!assignmentName || assignmentName.trim().length === 0) {
+            return { valid: false, message: 'Assignment name is required' };
+        }
+        if (assignmentName.length > 100) {
+            return { valid: false, message: 'Assignment name must be 100 characters or less' };
+        }
+        return { valid: true };
+    }
+    static validateMarkValue(value) {
+        if (value === '' || value === null || value === undefined) {
+            return { valid: true }; // Empty values are allowed
+        }
+        const numValue = parseInt(value);
+        if (isNaN(numValue)) {
+            return { valid: false, message: 'Mark must be a number' };
+        }
+        if (numValue < 0) {
+            return { valid: false, message: 'Mark cannot be negative' };
+        }
+        if (numValue > 1000) {
+            return { valid: false, message: 'Mark cannot exceed 1000' };
+        }
+        return { valid: true, value: numValue };
+    }
+    static validateWeight(weight) {
+        const numWeight = parseInt(weight);
+        if (isNaN(numWeight)) {
+            return { valid: false, message: 'Weight must be a number' };
+        }
+        if (numWeight < 0) {
+            return { valid: false, message: 'Weight cannot be negative' };
+        }
+        if (numWeight > 100) {
+            return { valid: false, message: 'Weight cannot exceed 100%' };
+        }
+        return { valid: true, value: numWeight };
+    }
+    static validateCourseData(courseData) {
+        const errors = [];
+        // Validate course name
+        const courseNameValidation = this.validateCourseName(courseData.courseName);
+        if (!courseNameValidation.valid) {
+            errors.push(`Course: ${courseNameValidation.message}`);
+        }
+        // Validate weights sum to 100%
+        const totalWeight = Object.values(courseData.weights).reduce((sum, weight) => sum + weight, 0);
+        if (Math.abs(totalWeight - 100) > 0.01) {
+            errors.push(`Weights must sum to 100% (currently ${totalWeight}%). Check K + A + T + C + CCA = 100%`);
+        }
+        // Validate units
+        if (courseData.units.length === 0) {
+            errors.push('At least one unit is required');
+        }
+        courseData.units.forEach((unit, unitIndex) => {
+            const unitValidation = this.validateUnitName(unit.name);
+            if (!unitValidation.valid) {
+                errors.push(`Unit ${unitIndex + 1}: ${unitValidation.message}`);
+            }
+            if (unit.assignments.length === 0) {
+                errors.push(`Unit "${unit.name}" must have at least one assignment`);
+            }
+            unit.assignments.forEach((assignment, assignmentIndex) => {
+                const assignmentValidation = this.validateAssignmentName(assignment.name);
+                if (!assignmentValidation.valid) {
+                    errors.push(`Unit "${unit.name}", Assignment ${assignmentIndex + 1}: ${assignmentValidation.message}`);
+                }
+                // Check that at least one category has a value
+                const hasAnyValue = Object.keys(assignment).some(key =>
+                    key !== 'name' && (assignment[key] && assignment[key] > 0)
+                );
+                if (!hasAnyValue) {
+                    errors.push(`Unit "${unit.name}", Assignment "${assignment.name}": Must have at least one category with a mark value`);
+                }
+                // Validate individual mark values
+                ['knowledge', 'thinking', 'communication', 'application'].forEach(category => {
+                    if (assignment[category] !== undefined && assignment[category] !== '') {
+                        const markValidation = this.validateMarkValue(assignment[category]);
+                        if (!markValidation.valid) {
+                            errors.push(`Unit "${unit.name}", Assignment "${assignment.name}", ${category}: ${markValidation.message}`);
+                        }
+                    }
+                });
+            });
+        });
+        return {
+            valid: errors.length === 0,
+            errors: errors
+        };
+    }
+    static showValidationErrors(errors) {
+        const errorMessage = `Please fix the following issues:\n\n${errors.join('\n')}`;
+        alert(errorMessage);
+    }
+    static highlightInvalidField(fieldElement) {
+        fieldElement.style.borderColor = '#dc3545';
+        fieldElement.style.boxShadow = '0 0 0 0.2rem rgba(220, 53, 69, 0.25)';
+        // Remove highlight after 3 seconds
+        setTimeout(() => {
+            fieldElement.style.borderColor = '';
+            fieldElement.style.boxShadow = '';
+        }, 3000);
+    }
+}
+// Make available globally
+window.Validation = Validation;
+</script>
+    <script>
+// Local storage utilities
+class Storage {
+    static saveCourseData(courseData) {
+        try {
+            localStorage.setItem(CONFIG.storage.courseData, JSON.stringify(courseData));
+            return true;
+        } catch (error) {
+            console.error('Failed to save course data:', error);
+            return false;
+        }
+    }
+    static loadCourseData() {
+        try {
+            const saved = localStorage.getItem(CONFIG.storage.courseData);
+            if (saved) {
+                return JSON.parse(saved);
+            }
+        } catch (error) {
+            console.error('Failed to load course data:', error);
+        }
+        // Return default structure if no saved data or error
+        return {
+            courseName: '',
+            units: [],
+            weights: { ...CONFIG.defaultWeights }
+        };
+    }
+    static savePreferences(preferences) {
+        try {
+            localStorage.setItem(CONFIG.storage.preferences, JSON.stringify(preferences));
+            return true;
+        } catch (error) {
+            console.error('Failed to save preferences:', error);
+            return false;
+        }
+    }
+    static loadPreferences() {
+        try {
+            const saved = localStorage.getItem(CONFIG.storage.preferences);
+            if (saved) {
+                return JSON.parse(saved);
+            }
+        } catch (error) {
+            console.error('Failed to load preferences:', error);
+        }
+        // Return default preferences
+        return {
+            autoSave: true,
+            theme: 'light',
+            exportFormat: 'xlsx'
+        };
+    }
+    static clearAllData() {
+        try {
+            localStorage.removeItem(CONFIG.storage.courseData);
+            localStorage.removeItem(CONFIG.storage.preferences);
+            return true;
+        } catch (error) {
+            console.error('Failed to clear data:', error);
+            return false;
+        }
+    }
+    static exportData() {
+        const courseData = this.loadCourseData();
+        const preferences = this.loadPreferences();
+        const exportData = {
+            version: '1.0',
+            timestamp: new Date().toISOString(),
+            courseData,
+            preferences
+        };
+        return JSON.stringify(exportData, null, 2);
+    }
+    static importData(jsonData) {
+        try {
+            const data = JSON.parse(jsonData);
+            if (!data.version || !data.courseData) {
+                throw new Error('Invalid data format');
+            }
+            // Validate the structure
+            if (!data.courseData.units || !Array.isArray(data.courseData.units)) {
+                throw new Error('Invalid course data structure');
+            }
+            // Save the imported data
+            this.saveCourseData(data.courseData);
+            if (data.preferences) {
+                this.savePreferences(data.preferences);
+            }
+            return { success: true };
+        } catch (error) {
+            console.error('Failed to import data:', error);
+            return { success: false, error: error.message };
+        }
+    }
+    static getStorageInfo() {
+        try {
+            const courseData = localStorage.getItem(CONFIG.storage.courseData);
+            const preferences = localStorage.getItem(CONFIG.storage.preferences);
+            return {
+                hasCourseData: !!courseData,
+                hasPreferences: !!preferences,
+                courseDataSize: courseData ? courseData.length : 0,
+                preferencesSize: preferences ? preferences.length : 0,
+                totalSize: (courseData?.length || 0) + (preferences?.length || 0)
+            };
+        } catch (error) {
+            console.error('Failed to get storage info:', error);
+            return null;
+        }
+    }
+}
+// Make available globally
+window.Storage = Storage;
+</script>
+    <script>
+// Excel export utility using SheetJS
+class ExcelExport {
+    constructor(courseData) {
+        this.courseData = courseData;
+    }
+    generateAndDownload() {
+        if (!window.XLSX) {
+            alert('Excel export library not loaded. Please refresh the page and try again.');
+            return;
+        }
+        try {
+            const data = this.buildExcelData();
+            const worksheet = XLSX.utils.aoa_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            // Add merged cells to match original structure
+            this.addMergedCells(worksheet);
+            // Apply all cell formatting in one pass
+            this.applyAllFormatting(worksheet);
+            // Set column widths to match original
+            worksheet['!cols'] = [
+                { wch: 12 }, // A: Units
+                { wch: 15 }, // B: Assignment names (empty)
+                { wch: 8 },  // C: K mark
+                { wch: 8 },  // D: K %
+                { wch: 8 },  // E: A mark
+                { wch: 8 },  // F: A %
+                { wch: 8 },  // G: T mark
+                { wch: 8 },  // H: T %
+                { wch: 8 },  // I: C mark
+                { wch: 8 },  // J: C %
+                { wch: 4 },  // K: space
+                { wch: 8 },  // L: K avg
+                { wch: 8 },  // M: A avg
+                { wch: 8 },  // N: T avg
+                { wch: 8 },  // O: C avg
+                { wch: 10 }  // P: Total
+            ];
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
+            const filename = `${this.courseData.courseName || 'marking-sheet'}.xlsx`;
+            XLSX.writeFile(workbook, filename);
+            console.log('✅ Excel file generated successfully');
+        } catch (error) {
+            console.error('❌ Excel export failed:', error);
+            alert('Failed to export Excel file. Please try again.');
+        }
+    }
+    buildExcelData() {
+        const data = [];
+        this.mergeRanges = [];
+        // Row 1: Course name in B1 (will be merged B1:J1)
+        data.push(['', this.courseData.courseName]);
+        // Row 2: Headers exactly like original (K, A, T, C order)
+        data.push([
+            '', 'Task', 'K mark', 'K %', 'A mark', 'A %', 'T mark', 'T %', 'C mark', 'C %',
+            '', 'K', 'A', 'T', 'C', 'Total'
+        ]);
+        let currentRow = 3;
+        // Build units and assignments exactly like original structure
+        this.courseData.units.forEach((unit, unitIndex) => {
+            const unitStartRow = currentRow;
+            unit.assignments.forEach((assignment) => {
+                // First row: formulas and running averages
+                const formulaRow = ['', assignment.name]; // A empty, B has assignment name
+                // Add percentage formulas (current row / next row) - hide if no mark entered
+                if (assignment.knowledge > 0) {
+                    formulaRow[3] = { f: `=IF(C${currentRow}="","",C${currentRow}/C${currentRow + 1})` };
+                    // Track percentage column merge for D column
+                    this.mergeRanges.push(`D${currentRow}:D${currentRow + 1}`);
+                }
+                if (assignment.application > 0) {
+                    formulaRow[5] = { f: `=IF(E${currentRow}="","",E${currentRow}/E${currentRow + 1})` };
+                    // Track percentage column merge for F column
+                    this.mergeRanges.push(`F${currentRow}:F${currentRow + 1}`);
+                }
+                if (assignment.thinking > 0) {
+                    formulaRow[7] = { f: `=IF(G${currentRow}="","",G${currentRow}/G${currentRow + 1})` };
+                    // Track percentage column merge for H column
+                    this.mergeRanges.push(`H${currentRow}:H${currentRow + 1}`);
+                }
+                if (assignment.communication > 0) {
+                    formulaRow[9] = { f: `=IF(I${currentRow}="","",I${currentRow}/I${currentRow + 1})` };
+                    // Track percentage column merge for J column
+                    this.mergeRanges.push(`J${currentRow}:J${currentRow + 1}`);
+                }
+                // Add running averages (L-P) - use IFERROR to handle #DIV/0 (K, A, T, C order)
+                formulaRow[11] = { f: `=IFERROR(AVERAGE($D$3:D${currentRow}),"")` }; // K avg
+                formulaRow[12] = { f: `=IFERROR(AVERAGE($F$3:F${currentRow}),"")` }; // A avg
+                formulaRow[13] = { f: `=IFERROR(AVERAGE($H$3:H${currentRow}),"")` }; // T avg
+                formulaRow[14] = { f: `=IFERROR(AVERAGE($J$3:J${currentRow}),"")` }; // C avg
+                // Total formula will be updated after we know weights positions
+                formulaRow[15] = ''; // Placeholder, will be updated later
+                data.push(formulaRow);
+                currentRow++;
+                // Second row: "out of" values
+                const outOfRow = ['', ''];
+                if (assignment.knowledge > 0) outOfRow[2] = assignment.knowledge;
+                if (assignment.application > 0) outOfRow[4] = assignment.application;
+                if (assignment.thinking > 0) outOfRow[6] = assignment.thinking;
+                if (assignment.communication > 0) outOfRow[8] = assignment.communication;
+                data.push(outOfRow);
+                // Track B column merges for assignment names (pairs of rows)
+                this.mergeRanges.push(`B${currentRow-1}:B${currentRow}`);
+                currentRow++;
+            });
+            // Add unit name to first assignment row and track unit merge
+            const unitEndRow = currentRow - 1;
+            data[unitStartRow - 1][0] = unit.name; // A column
+            this.mergeRanges.push(`A${unitStartRow}:A${unitEndRow}`);
+        });
+        // Add summary section right after assignments with a blank row
+        data.push(['']); // Blank row
+        const summaryStartRow = data.length + 1; // Track where summary starts (1-indexed)
+        this.weightsRowStart = summaryStartRow + 4; // Store for formula references
+        this.addSummarySection(data, summaryStartRow);
+        // Update all Total formulas now that we know the weights positions
+        this.updateTotalFormulas(data);
+        return data;
+    }
+    addSummarySection(data, summaryStartRow) {
+        // Add summary starting from current position
+        const weightsRowStart = summaryStartRow + 4; // Weights start 4 rows after summary starts
+        // Row 45: CCA AVG - handle errors
+        data.push(['CCA AVG', { f: '=IFERROR(AVERAGE(D43,F43,H43,J43),"")' }]);
+        // Row 46: Category headers (K, A, T, C order)
+        const categoryRow = ['', 'Category', '', 'Knowledge and Understanding', '', 'Application', '', 'Thinking', '', 'Communication'];
+        data.push(categoryRow);
+        // Row 47: Category averages with formula objects (K, A, T, C order) - handle errors
+        const avgRow = ['', 'Average', '', { f: '=IFERROR(AVERAGE(D3:D42),"")' }, '', { f: '=IFERROR(AVERAGE(F3:F42),"")' }, '', { f: '=IFERROR(AVERAGE(H3:H42),"")' }, '', { f: '=IFERROR(AVERAGE(J3:J42),"")' }];
+        data.push(avgRow);
+        // Row 48: Empty
+        data.push(['']);
+        // Weights section (K, A, T, C order) - convert percentages to decimals and handle errors
+        data.push(['', 'Knowledge Average', { f: '=IFERROR(D47,"")' }, '✓', this.courseData.weights.knowledge / 100]);
+        data.push(['', 'Application Average', { f: '=IFERROR(F47,"")' }, '✓', this.courseData.weights.application / 100]);
+        data.push(['', 'Thinking Average', { f: '=IFERROR(H47,"")' }, '✓', this.courseData.weights.thinking / 100]);
+        data.push(['', 'Communication Average', { f: '=IFERROR(J47,"")' }, '✓', this.courseData.weights.communication / 100]);
+        data.push(['', 'CCA Average', { f: '=IFERROR(B45,"")' }, 'x', this.courseData.weights.cca / 100]);
+        // Row 54: Final mark
+        data.push(['', '', '', '', 'Final mark']);
+    }
+    updateTotalFormulas(data) {
+        // Update all Total column formulas to use dynamic weight references
+        // Weights are in column E at positions: weightsRowStart, weightsRowStart+1, weightsRowStart+2, weightsRowStart+3
+        const kWeightRow = this.weightsRowStart;
+        const aWeightRow = this.weightsRowStart + 1;
+        const tWeightRow = this.weightsRowStart + 2;
+        const cWeightRow = this.weightsRowStart + 3;
+        // Find all rows that have Total formulas (column index 15, which is P)
+        for (let i = 0; i < data.length; i++) {
+            if (data[i] && data[i][15] === '') { // Our placeholder
+                const currentRow = i + 1; // Convert to 1-indexed Excel row
+                // Use IFERROR to handle cases where some categories have no values
+                data[i][15] = { f: `=IFERROR((IFERROR(L${currentRow},0)*$E${kWeightRow}+IFERROR(M${currentRow},0)*$E${aWeightRow}+IFERROR(N${currentRow},0)*$E${tWeightRow}+IFERROR(O${currentRow},0)*$E${cWeightRow})/SUM($E${kWeightRow}:$E${cWeightRow}),"")` };
+            }
+        }
+    }
+    addMergedCells(worksheet) {
+        if (!worksheet['!merges']) {
+            worksheet['!merges'] = [];
+        }
+        // Merge course name B1:J1
+        worksheet['!merges'].push(XLSX.utils.decode_range('B1:J1'));
+        // Add all the tracked merge ranges
+        this.mergeRanges.forEach(range => {
+            worksheet['!merges'].push(XLSX.utils.decode_range(range));
+        });
+    }
+    applyAllFormatting(worksheet) {
+        const range = XLSX.utils.decode_range(worksheet['!ref']);
+        if (!range) return;
+        // Create style definitions
+        const defaultBorder = {
+            top: { style: 'thin', color: { rgb: '000000' } },
+            bottom: { style: 'thin', color: { rgb: '000000' } },
+            left: { style: 'thin', color: { rgb: '000000' } },
+            right: { style: 'thin', color: { rgb: '000000' } }
+        };
+        const defaultAlignment = {
+            horizontal: 'center',
+            vertical: 'middle',
+            wrapText: false
+        };
+        // Percentage columns: D, F, H, J, L, M, N, O, P (0-indexed: 3, 5, 7, 9, 11, 12, 13, 14, 15)
+        const percentageCols = [3, 5, 7, 9, 11, 12, 13, 14, 15];
+        // Apply formatting to each cell
+        for (let row = range.s.r; row <= range.e.r; row++) {
+            for (let col = range.s.c; col <= range.e.c; col++) {
+                const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
+                // Ensure cell exists
+                if (!worksheet[cellAddress]) {
+                    worksheet[cellAddress] = { t: 's', v: '' };
+                }
+                // Initialize complete style object
+                worksheet[cellAddress].s = {
+                    alignment: { ...defaultAlignment },
+                    border: { ...defaultBorder }
+                };
+                // Apply percentage formatting for specific columns
+                if (percentageCols.includes(col)) {
+                    worksheet[cellAddress].s.numFmt = '0.0%';
+                }
+                // Special formatting for header row (row index 1 = Excel row 2)
+                if (row === 1) {
+                    worksheet[cellAddress].s.font = {
+                        bold: true,
+                        sz: 11,
+                        color: { rgb: '000000' }
+                    };
+                    worksheet[cellAddress].s.fill = {
+                        fgColor: { rgb: 'F0F0F0' }
+                    };
+                }
+                // Special formatting for Unit cells in column A
+                if (col === 0 && worksheet[cellAddress].v) {
+                    const cellValue = String(worksheet[cellAddress].v);
+                    if (cellValue.toLowerCase().includes('unit')) {
+                        worksheet[cellAddress].s.font = {
+                            bold: true,
+                            sz: 18,
+                            color: { rgb: '000000' }
+                        };
+                        worksheet[cellAddress].s.alignment = {
+                            horizontal: 'center',
+                            vertical: 'middle',
+                            textRotation: 90
+                        };
+                        worksheet[cellAddress].s.fill = {
+                            fgColor: { rgb: 'E8F4FD' }
+                        };
+                    }
+                }
+                // Special formatting for course name row (row index 0 = Excel row 1)
+                if (row === 0 && col === 1) {
+                    worksheet[cellAddress].s.font = {
+                        bold: true,
+                        sz: 14,
+                        color: { rgb: '000000' }
+                    };
+                    worksheet[cellAddress].s.fill = {
+                        fgColor: { rgb: 'DCE6F1' }
+                    };
+                }
+            }
+        }
+        // Ensure the worksheet range is properly set
+        if (!worksheet['!ref']) {
+            worksheet['!ref'] = XLSX.utils.encode_range(range);
+        }
+    }
+}
+// Make available globally
+window.ExcelExport = ExcelExport;
+</script>
+    <script>
+// Grade input component (placeholder for future enhancements)
+class GradeInput {
+    constructor(value, category, onChange) {
+        this.value = value || '';
+        this.category = category;
+        this.onChange = onChange || (() => {});
+    }
+    render() {
+        return `
+            <input type="number"
+                   class="form-control grade-input"
+                   data-category="${this.category}"
+                   value="${this.value}"
+                   placeholder="0"
+                   min="0"
+                   step="1">
+        `;
+    }
+    bindEvents(element) {
+        element.addEventListener('input', (e) => {
+            const validation = Validation.validateMarkValue(e.target.value);
+            if (validation.valid) {
+                this.value = validation.value || '';
+                this.onChange(this.value);
+                e.target.style.borderColor = '';
+            } else {
+                Validation.highlightInvalidField(e.target);
+            }
+        });
+        element.addEventListener('blur', (e) => {
+            if (e.target.value === '') {
+                this.value = '';
+                this.onChange(this.value);
+            }
+        });
+    }
+    setValue(newValue) {
+        this.value = newValue;
+    }
+    getValue() {
+        return this.value;
+    }
+}
+// Make available globally
+window.GradeInput = GradeInput;
+</script>
+    <script>
+// Student row component (placeholder for future enhancements)
+class StudentRow {
+    constructor(studentData) {
+        this.studentData = studentData || {
+            name: '',
+            marks: {}
+        };
+    }
+    render() {
+        // This component is not used in the current implementation
+        // since we're only generating Excel templates, not managing student data
+        // Keeping it as placeholder for potential future features
+        return '';
+    }
+    // Future functionality could include:
+    // - Student name management
+    // - Grade entry and calculation
+    // - Progress tracking per student
+    // - Individual student reports
+}
+// Make available globally
+window.StudentRow = StudentRow;
+</script>
+    <script>
+// Unit section component (functionality integrated into MarkingSheet for simplicity)
+class UnitSection {
+    constructor(unitData, unitIndex, onUpdate) {
+        this.unitData = unitData;
+        this.unitIndex = unitIndex;
+        this.onUpdate = onUpdate || (() => {});
+    }
+    render() {
+        // This functionality is now integrated directly into the MarkingSheet component
+        // for better cohesion and simpler state management
+        return '';
+    }
+    // The functionality that would have been here is now handled by:
+    // - MarkingSheet.renderUnit()
+    // - MarkingSheet.renderAssignment()
+    // - MarkingSheet.bindUnitEvents()
+    // This approach reduces complexity and makes the app easier to maintain
+    // while keeping the modular file structure for future enhancements
+}
+// Make available globally
+window.UnitSection = UnitSection;
+</script>
+    <script>
+// Export tools component for Excel generation and current grade calculation
+class ExportTools {
+    constructor(courseData) {
+        this.courseData = courseData;
+        this.currentCalculateUpTo = null;
+    }
+    render() {
+        return `
+            <h2>📤 Export Excel Marking Sheet</h2>
+            <div class="export-options">
+                <button id="export-excel" class="btn btn-success">
+                    📊 Export to Excel
+                </button>
+            </div>
+        `;
+    }
+    bindEvents() {
+        // Export to Excel
+        document.getElementById('export-excel').addEventListener('click', () => {
+            this.exportToExcel();
+        });
+    }
+    exportToExcel() {
+        if (!this.courseData.courseName) {
+            alert('Please enter a course name before exporting.');
+            return;
+        }
+        if (this.courseData.units.length === 0) {
+            alert('Please add at least one unit with assignments before exporting.');
+            return;
+        }
+        // Use the ExcelExport utility
+        const excelExport = new ExcelExport(this.courseData);
+        excelExport.generateAndDownload();
+    }
+}
+// Make available globally
+window.ExportTools = ExportTools;
+</script>
+    <script>
+// Main marking sheet component
+class MarkingSheet {
+    constructor() {
+        this.courseData = {
+            courseName: '',
+            units: [],
+            weights: { ...CONFIG.defaultWeights }
+        };
+        this.loadFromStorage();
+    }
+    render() {
+        this.renderCourseSetup();
+        this.renderUnits();
+        this.renderExportTools();
+    }
+    renderCourseSetup() {
+        const container = document.getElementById('course-setup');
+        container.innerHTML = `
+            <h2>📚 Course Setup</h2>
+            <div class="row">
+                <div class="col-6">
+                    <div class="form-group">
+                        <label for="course-name">Course Name</label>
+                        <input type="text" id="course-name" class="form-control"
+                               value="${this.courseData.courseName}"
+                               placeholder="e.g., MDM4U">
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="form-group">
+                        <label>Category Weights (%)</label>
+                        <div class="weights-container">
+                            ${CONFIG.categories.map(cat => `
+                                <div style="display: inline-block; margin-right: 1rem;">
+                                    <label style="font-size: 0.9rem;">${cat.shortLabel}</label>
+                                    <input type="number" class="form-control weight-input"
+                                           data-category="${cat.key}"
+                                           value="${this.courseData.weights[cat.key]}"
+                                           min="0" max="100" style="width: 60px; display: inline-block;">
+                                </div>
+                            `).join('')}
+                            <div style="display: inline-block; margin-right: 1rem;">
+                                <label style="font-size: 0.9rem;">CCA</label>
+                                <input type="number" class="form-control weight-input"
+                                       data-category="cca"
+                                       value="${this.courseData.weights.cca}"
+                                       min="0" max="100" style="width: 60px; display: inline-block;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        this.bindCourseEvents();
+    }
+    renderUnits() {
+        const container = document.getElementById('units-container');
+        container.innerHTML = `
+            <h2>📖 Units & Assignments</h2>
+            <div id="units-list">
+                ${this.courseData.units.map((unit, index) => this.renderUnit(unit, index)).join('')}
+            </div>
+            <button class="btn btn-primary" id="add-unit">+ Add Unit</button>
+        `;
+        this.bindUnitEvents();
+    }
+    renderUnit(unit, unitIndex) {
+        return `
+            <div class="unit-card" data-unit-index="${unitIndex}">
+                <div class="unit-header d-flex justify-content-between align-items-center">
+                    <input type="text" class="form-control unit-name"
+                           value="${unit.name}" placeholder="Unit name"
+                           style="max-width: 300px;">
+                    <button class="btn btn-danger btn-sm delete-unit">Delete Unit</button>
+                </div>
+                <div class="assignments-container mt-3">
+                    <h4>Assignments</h4>
+                    <div class="assignment-headers">
+                        <div class="row">
+                            <div class="col-3"><strong>Assignment Name</strong></div>
+                            ${CONFIG.categories.map(cat => `
+                                <div class="col-2 text-center"><strong>${cat.shortLabel} (out of)</strong></div>
+                            `).join('')}
+                            <div class="col-1"></div>
+                        </div>
+                    </div>
+                    <div class="assignments-list">
+                        ${unit.assignments.map((assignment, assignmentIndex) =>
+                            this.renderAssignment(assignment, unitIndex, assignmentIndex)
+                        ).join('')}
+                    </div>
+                    <button class="btn btn-secondary btn-sm add-assignment">+ Add Assignment</button>
+                </div>
+            </div>
+        `;
+    }
+    renderAssignment(assignment, unitIndex, assignmentIndex) {
+        return `
+            <div class="assignment-row" data-unit-index="${unitIndex}" data-assignment-index="${assignmentIndex}">
+                <div class="row align-items-center">
+                    <div class="col-3">
+                        <input type="text" class="form-control assignment-name"
+                               value="${assignment.name}" placeholder="Assignment name">
+                    </div>
+                    ${CONFIG.categories.map(cat => `
+                        <div class="col-2">
+                            <input type="number" class="form-control assignment-mark"
+                                   data-category="${cat.key}"
+                                   value="${assignment[cat.key] || ''}"
+                                   placeholder="0" min="0">
+                        </div>
+                    `).join('')}
+                    <div class="col-1">
+                        <button class="btn btn-danger btn-sm delete-assignment">×</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    renderExportTools() {
+        const container = document.getElementById('export-section');
+        const exportTools = new ExportTools(this.courseData);
+        container.innerHTML = exportTools.render();
+        exportTools.bindEvents();
+    }
+    bindCourseEvents() {
+        // Course name change
+        document.getElementById('course-name').addEventListener('input', (e) => {
+            this.courseData.courseName = e.target.value;
+            this.saveToStorage();
+        });
+        // Weight changes
+        document.querySelectorAll('.weight-input').forEach(input => {
+            input.addEventListener('input', (e) => {
+                const category = e.target.dataset.category;
+                this.courseData.weights[category] = parseInt(e.target.value) || 0;
+                this.saveToStorage();
+            });
+        });
+    }
+    bindUnitEvents() {
+        // Add unit
+        document.getElementById('add-unit').addEventListener('click', () => {
+            this.addUnit();
+        });
+        // Unit name changes
+        document.querySelectorAll('.unit-name').forEach(input => {
+            input.addEventListener('input', (e) => {
+                const unitIndex = parseInt(e.target.closest('.unit-card').dataset.unitIndex);
+                this.courseData.units[unitIndex].name = e.target.value;
+                this.saveToStorage();
+            });
+        });
+        // Delete unit
+        document.querySelectorAll('.delete-unit').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const unitIndex = parseInt(e.target.closest('.unit-card').dataset.unitIndex);
+                this.deleteUnit(unitIndex);
+            });
+        });
+        // Add assignment
+        document.querySelectorAll('.add-assignment').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const unitIndex = parseInt(e.target.closest('.unit-card').dataset.unitIndex);
+                this.addAssignment(unitIndex);
+            });
+        });
+        // Assignment name changes
+        document.querySelectorAll('.assignment-name').forEach(input => {
+            input.addEventListener('input', (e) => {
+                const row = e.target.closest('.assignment-row');
+                const unitIndex = parseInt(row.dataset.unitIndex);
+                const assignmentIndex = parseInt(row.dataset.assignmentIndex);
+                this.courseData.units[unitIndex].assignments[assignmentIndex].name = e.target.value;
+                this.saveToStorage();
+            });
+        });
+        // Assignment mark changes
+        document.querySelectorAll('.assignment-mark').forEach(input => {
+            input.addEventListener('input', (e) => {
+                const row = e.target.closest('.assignment-row');
+                const unitIndex = parseInt(row.dataset.unitIndex);
+                const assignmentIndex = parseInt(row.dataset.assignmentIndex);
+                const category = e.target.dataset.category;
+                const value = parseInt(e.target.value) || 0;
+                this.courseData.units[unitIndex].assignments[assignmentIndex][category] = value;
+                this.saveToStorage();
+            });
+        });
+        // Delete assignment
+        document.querySelectorAll('.delete-assignment').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const row = e.target.closest('.assignment-row');
+                const unitIndex = parseInt(row.dataset.unitIndex);
+                const assignmentIndex = parseInt(row.dataset.assignmentIndex);
+                this.deleteAssignment(unitIndex, assignmentIndex);
+            });
+        });
+    }
+    addUnit() {
+        const newUnit = {
+            name: `Unit ${this.courseData.units.length + 1}`,
+            assignments: []
+        };
+        this.courseData.units.push(newUnit);
+        this.saveToStorage();
+        this.renderUnits();
+    }
+    deleteUnit(unitIndex) {
+        this.courseData.units.splice(unitIndex, 1);
+        this.saveToStorage();
+        this.renderUnits();
+    }
+    addAssignment(unitIndex) {
+        const newAssignment = {
+            name: `Assignment ${this.courseData.units[unitIndex].assignments.length + 1}`,
+            knowledge: 0,
+            thinking: 0,
+            communication: 0,
+            application: 0
+        };
+        this.courseData.units[unitIndex].assignments.push(newAssignment);
+        this.saveToStorage();
+        this.renderUnits();
+    }
+    deleteAssignment(unitIndex, assignmentIndex) {
+        this.courseData.units[unitIndex].assignments.splice(assignmentIndex, 1);
+        this.saveToStorage();
+        this.renderUnits();
+    }
+    saveToStorage() {
+        localStorage.setItem(CONFIG.storage.courseData, JSON.stringify(this.courseData));
+    }
+    loadFromStorage() {
+        const saved = localStorage.getItem(CONFIG.storage.courseData);
+        if (saved) {
+            const savedData = JSON.parse(saved);
+            // Check if weights need updating to new defaults
+            const hasOldWeights = savedData.weights &&
+                (savedData.weights.knowledge === 25 || !savedData.weights.cca);
+            this.courseData = {
+                ...savedData,
+                // Use new defaults if old equal weights detected or CCA missing
+                weights: hasOldWeights ? { ...CONFIG.defaultWeights } : { ...CONFIG.defaultWeights, ...savedData.weights }
+            };
+        }
+    }
+}
+// Make available globally
+window.MarkingSheet = MarkingSheet;
+</script>
+    <script>
+// Main application entry point
+class App {
+    constructor() {
+        this.markingSheet = null;
+        this.isInitialized = false;
+    }
+    init() {
+        if (this.isInitialized) return;
+        try {
+            // Initialize the main marking sheet component
+            this.markingSheet = new MarkingSheet();
+            // Render the application
+            this.render();
+            // Set up global event listeners
+            this.setupGlobalEvents();
+            // Load any saved data
+            this.loadInitialData();
+            this.isInitialized = true;
+            console.log('📊 Marking Sheet Generator initialized successfully');
+        } catch (error) {
+            console.error('Failed to initialize application:', error);
+            this.showError('Failed to initialize the application. Please refresh and try again.');
+        }
+    }
+    render() {
+        // The main rendering is handled by the MarkingSheet component
+        this.markingSheet.render();
+    }
+    setupGlobalEvents() {
+        // Auto-save functionality
+        let saveTimeout;
+        const autoSave = () => {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                if (this.markingSheet) {
+                    this.markingSheet.saveToStorage();
+                }
+            }, 1000); // Auto-save after 1 second of inactivity
+        };
+        // Listen for any input changes in the app
+        document.addEventListener('input', autoSave);
+        document.addEventListener('change', autoSave);
+        // Handle browser tab closing (warn if unsaved changes)
+        window.addEventListener('beforeunload', (e) => {
+            // Could add logic here to check for unsaved changes
+            // For now, we auto-save so this is not needed
+        });
+        // Handle keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd + S to export
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                e.preventDefault();
+                this.quickExport();
+            }
+            // Ctrl/Cmd + N to add new unit
+            if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+                e.preventDefault();
+                if (this.markingSheet) {
+                    this.markingSheet.addUnit();
+                }
+            }
+        });
+        // Handle window resize for responsive behavior
+        window.addEventListener('resize', this.debounce(() => {
+            this.handleResize();
+        }, 250));
+    }
+    loadInitialData() {
+        // Data loading is handled by the MarkingSheet component
+        // We could add welcome screen or tutorial logic here
+        this.showWelcomeMessage();
+    }
+    showWelcomeMessage() {
+        // Only show welcome message if no course data exists
+        const hasData = this.markingSheet && this.markingSheet.courseData.courseName;
+        if (!hasData) {
+            setTimeout(() => {
+                console.log('👋 Welcome to the Marking Sheet Generator!');
+                console.log('💡 Tip: Use Ctrl+S to quickly export your marking sheet');
+                console.log('💡 Tip: Use Ctrl+N to add a new unit');
+            }, 1000);
+        }
+    }
+    quickExport() {
+        if (this.markingSheet) {
+            // Validate before export
+            const validation = Validation.validateCourseData(this.markingSheet.courseData);
+            if (validation.valid) {
+                const excelExport = new ExcelExport(this.markingSheet.courseData);
+                excelExport.generateAndDownload();
+            } else {
+                Validation.showValidationErrors(validation.errors);
+            }
+        }
+    }
+    handleResize() {
+        // Handle any resize-specific logic
+        // Most responsive behavior is handled by CSS
+        // Could add dynamic layout adjustments here if needed
+    }
+    showError(message) {
+        // Simple error display - could be enhanced with a proper notification system
+        alert(`❌ Error: ${message}`);
+    }
+    showSuccess(message) {
+        // Simple success display - could be enhanced with a proper notification system
+        console.log(`✅ Success: ${message}`);
+    }
+    // Utility function for debouncing events
+    debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+    // Method to reset the application
+    resetApp() {
+        if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+            Storage.clearAllData();
+            location.reload();
+        }
+    }
+    // Method to export app data for backup
+    exportAppData() {
+        try {
+            const data = Storage.exportData();
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'marking-sheet-backup.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            this.showSuccess('App data exported successfully');
+        } catch (error) {
+            console.error('Export failed:', error);
+            this.showError('Failed to export app data');
+        }
+    }
+    // Method to import app data from backup
+    importAppData(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const result = Storage.importData(e.target.result);
+                if (result.success) {
+                    this.showSuccess('Data imported successfully');
+                    location.reload();
+                } else {
+                    this.showError(`Import failed: ${result.error}`);
+                }
+            } catch (error) {
+                console.error('Import failed:', error);
+                this.showError('Invalid backup file format');
+            }
+        };
+        reader.readAsText(file);
+    }
+}
+// Initialize the application when the DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    const app = new App();
+    app.init();
+    // Make app instance globally available for debugging
+    window.MarkingSheetApp = app;
+});
+// Make App class globally available
+window.App = App;
+</script>
+</body>
+</html>

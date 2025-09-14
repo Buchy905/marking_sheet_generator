@@ -1,0 +1,15 @@
+{
+  "name": "marking-sheet-generator",
+  "version": "1.0.0",
+  "description": "Generate Excel marking sheets for Ontario curriculum (KTCA)",
+  "scripts": {
+    "dev": "node -e \"console.log('Open index.html in browser for development')\"",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "html-minifier": "^4.0.0"
+  },
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}
