@@ -31,22 +31,29 @@ class MarkingSheet {
                 <div class="col-8">
                     <div class="form-group">
                         <label style="display: block; text-align: center; margin-bottom: 0.5rem;">Category Weights (%)</label>
-                        <div class="weights-container" style="display: flex; justify-content: center; gap: 1rem;">
-                            ${CONFIG.categories.map(cat => `
+                        <div style="display: flex; justify-content: center; align-items: center; gap: 1rem;">
+                            <div class="weights-container" style="display: flex; gap: 1rem;">
+                                ${CONFIG.categories.map(cat => `
+                                    <div style="text-align: center;">
+                                        <input type="number" class="form-control weight-input"
+                                               data-category="${cat.key}"
+                                               value="${this.courseData.weights[cat.key]}"
+                                               min="0" max="100" style="width: 60px;">
+                                        <div style="font-size: 0.9rem; margin-top: 0.25rem;">${cat.shortLabel}</div>
+                                    </div>
+                                `).join('')}
                                 <div style="text-align: center;">
                                     <input type="number" class="form-control weight-input"
-                                           data-category="${cat.key}"
-                                           value="${this.courseData.weights[cat.key]}"
+                                           data-category="cca"
+                                           value="${this.courseData.weights.cca}"
                                            min="0" max="100" style="width: 60px;">
-                                    <div style="font-size: 0.9rem; margin-top: 0.25rem;">${cat.shortLabel}</div>
+                                    <div style="font-size: 0.9rem; margin-top: 0.25rem;">CCA</div>
                                 </div>
-                            `).join('')}
-                            <div style="text-align: center;">
-                                <input type="number" class="form-control weight-input"
-                                       data-category="cca"
-                                       value="${this.courseData.weights.cca}"
-                                       min="0" max="100" style="width: 60px;">
-                                <div style="font-size: 0.9rem; margin-top: 0.25rem;">CCA</div>
+                            </div>
+                            <div style="margin-left: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="font-size: 0.9rem; color: #6c757d;">Total:</span>
+                                <span id="weight-total" style="font-size: 1.1rem; font-weight: bold; min-width: 40px; text-align: center;">100</span>
+                                <span style="font-size: 0.9rem; color: #6c757d;">%</span>
                             </div>
                         </div>
                     </div>
@@ -55,6 +62,7 @@ class MarkingSheet {
         `;
 
         this.bindCourseEvents();
+        this.updateWeightTotal();
     }
 
     renderUnits() {
@@ -148,6 +156,7 @@ class MarkingSheet {
             input.addEventListener('input', (e) => {
                 const category = e.target.dataset.category;
                 this.courseData.weights[category] = parseInt(e.target.value) || 0;
+                this.updateWeightTotal();
                 this.saveToStorage();
             });
         });
@@ -309,6 +318,25 @@ class MarkingSheet {
         }
         // Ensure CCA unit exists after loading
         this.ensureCCAUnit();
+    }
+
+    updateWeightTotal() {
+        // Calculate total of all weights
+        const total = Object.values(this.courseData.weights).reduce((sum, weight) => sum + (weight || 0), 0);
+
+        // Get the total display element
+        const totalElement = document.getElementById('weight-total');
+        if (totalElement) {
+            // Update the text
+            totalElement.textContent = total;
+
+            // Update styling based on whether it equals 100
+            if (total === 100) {
+                totalElement.style.color = '#6c757d'; // Grey when correct
+            } else {
+                totalElement.style.color = '#dc3545'; // Red when incorrect
+            }
+        }
     }
 }
 
