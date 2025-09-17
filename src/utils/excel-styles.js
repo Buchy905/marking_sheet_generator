@@ -26,7 +26,8 @@ class ExcelStyles {
             GRAY: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD3D3D3' } },
             BLUE: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F81BD' } },
             HEADER_GRAY: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0F0F0' } },
-            COURSE_BLUE: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCE6F1' } }
+            COURSE_BLUE: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCE6F1' } },
+            PURPLE: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF663399' } }
         };
     }
 
@@ -93,6 +94,15 @@ class ExcelStyles {
 
         // 8.5. Apply CCA unit border specifically
         this.applyCCAUnitBorder(worksheet);
+
+        // 8.6. Apply category header styling (purple background, white text)
+        this.applyCategoryHeaderStyling(worksheet);
+
+        // 8.7. Apply medium border between Category and Average rows
+        this.applyCategoryAverageBorder(worksheet);
+
+        // 8.8. Apply summary box gridlines and font size
+        this.applySummaryBoxStyling(worksheet);
 
         // 9. Apply gray shading LAST, preserving structural borders
         this.applyGrayShadingPreservingStructure(worksheet);
@@ -648,17 +658,23 @@ class ExcelStyles {
         // Find the summary section (Knowledge Average, Application Average, etc.)
         const summaryStartRow = this.findSummarySection(worksheet);
         if (summaryStartRow) {
-            // Apply thick border around columns B to G for 5 rows
+            // Apply medium border around perimeter and thin borders internally for columns B to G for 5 rows
             for (let row = summaryStartRow; row < summaryStartRow + 5; row++) {
                 for (let col = 2; col <= 7; col++) {
                     const cell = worksheet.getCell(row, col);
 
+                    // Determine border styles
+                    const isTopEdge = row === summaryStartRow;
+                    const isBottomEdge = row === summaryStartRow + 4;
+                    const isLeftEdge = col === 2;
+                    const isRightEdge = col === 7;
+
                     cell.border = {
                         ...cell.border,
-                        top: row === summaryStartRow ? { style: 'medium' } : (cell.border?.top || { style: 'none' }),
-                        bottom: row === summaryStartRow + 4 ? { style: 'medium' } : (cell.border?.bottom || { style: 'none' }),
-                        left: col === 2 ? { style: 'medium' } : (cell.border?.left || { style: 'none' }),
-                        right: col === 7 ? { style: 'medium' } : (cell.border?.right || { style: 'none' })
+                        top: isTopEdge ? { style: 'medium' } : { style: 'thin' },
+                        bottom: isBottomEdge ? { style: 'medium' } : { style: 'thin' },
+                        left: isLeftEdge ? { style: 'medium' } : { style: 'thin' },
+                        right: isRightEdge ? { style: 'medium' } : { style: 'thin' }
                     };
                 }
             }
@@ -844,6 +860,104 @@ class ExcelStyles {
             ...cellBelowCCA.border,
             top: this.BORDERS.MEDIUM
         };
+    }
+
+    // Apply purple background and white text to category headers
+    applyCategoryHeaderStyling(worksheet) {
+        const categoryRow = this.findCategoryRow(worksheet);
+        if (!categoryRow) return;
+
+        // Apply font size 13 to all cells in Category and Average rows (B to J)
+        for (let row = categoryRow; row <= categoryRow + 1; row++) {
+            for (let col = 2; col <= 10; col++) { // B to J
+                const cell = worksheet.getCell(row, col);
+                cell.font = {
+                    ...cell.font,
+                    size: 13
+                };
+            }
+        }
+
+        // Apply percentage formatting to Average row formula cells (C, E, G, I)
+        const averageRow = categoryRow + 1;
+        const averageFormulaCols = [3, 5, 7, 9]; // C, E, G, I - master cells of merged ranges
+        averageFormulaCols.forEach(col => {
+            const cell = worksheet.getCell(averageRow, col);
+            cell.numFmt = '0.0%'; // Percentage format
+        });
+
+        // Apply purple background and white text to category header cells
+        const categoryHeaders = [
+            { col: 3, text: 'Knowledge and Understanding' }, // Column C
+            { col: 5, text: 'Application' },                 // Column E
+            { col: 7, text: 'Thinking' },                   // Column G
+            { col: 9, text: 'Communication' }               // Column I
+        ];
+
+        categoryHeaders.forEach(header => {
+            const cell = worksheet.getCell(categoryRow, header.col);
+            cell.fill = this.FILLS.PURPLE;
+            cell.font = {
+                ...cell.font,
+                color: { argb: 'FFFFFFFF' }, // White text
+                bold: true,
+                size: 13 // Ensure size 13 is maintained for purple headers
+            };
+        });
+    }
+
+    // Apply medium border between Category and Average rows (B to J)
+    applyCategoryAverageBorder(worksheet) {
+        const categoryRow = this.findCategoryRow(worksheet);
+        if (!categoryRow) return;
+
+        // Apply medium border between Category row and Average row (B to J)
+        for (let col = 2; col <= 10; col++) { // B to J
+            const categoryCell = worksheet.getCell(categoryRow, col);
+            const averageCell = worksheet.getCell(categoryRow + 1, col);
+
+            // Add medium border to bottom of Category row
+            if (!categoryCell.border) categoryCell.border = {};
+            categoryCell.border = {
+                ...categoryCell.border,
+                bottom: this.BORDERS.MEDIUM
+            };
+
+            // Add medium border to top of Average row
+            if (!averageCell.border) averageCell.border = {};
+            averageCell.border = {
+                ...averageCell.border,
+                top: this.BORDERS.MEDIUM
+            };
+        }
+    }
+
+    // Apply summary box styling (gridlines and font size 13)
+    applySummaryBoxStyling(worksheet) {
+        const summaryStartRow = this.findSummarySection(worksheet);
+        if (!summaryStartRow) return;
+
+        // Apply to 5 rows of summary section (Knowledge, Application, Thinking, Communication, CCA)
+        for (let row = summaryStartRow; row < summaryStartRow + 5; row++) {
+            for (let col = 2; col <= 7; col++) { // B to G
+                const cell = worksheet.getCell(row, col);
+
+                // Set font size to 13
+                cell.font = {
+                    ...cell.font,
+                    size: 13
+                };
+
+                // Apply thin gridlines (borders) to all sides
+                if (!cell.border) cell.border = {};
+                cell.border = {
+                    top: cell.border.top || { style: 'thin' },
+                    bottom: cell.border.bottom || { style: 'thin' },
+                    left: cell.border.left || { style: 'thin' },
+                    right: cell.border.right || { style: 'thin' }
+                };
+            }
+        }
     }
 }
 

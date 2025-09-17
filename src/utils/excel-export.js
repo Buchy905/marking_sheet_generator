@@ -232,10 +232,18 @@ class ExcelExport {
         this.mergeRanges.push(`G${summaryStartRow}:H${summaryStartRow}`); // Thinking
         this.mergeRanges.push(`I${summaryStartRow}:J${summaryStartRow}`); // Communication
 
+        // Add merge ranges for Average row cells under category headers
+        const averageRow = summaryStartRow + 1;
+        this.mergeRanges.push(`C${averageRow}:D${averageRow}`); // Knowledge and Understanding average
+        this.mergeRanges.push(`E${averageRow}:F${averageRow}`); // Application average
+        this.mergeRanges.push(`G${averageRow}:H${averageRow}`); // Thinking average
+        this.mergeRanges.push(`I${averageRow}:J${averageRow}`); // Communication average
+
         // Row 2: Category averages with formula objects (K, A, T, C order) - use dynamic range ending BEFORE CCA
         // Calculate end row for category averages (stop before CCA, fallback to lastAssignmentRow)
         const categoryEndRow = firstCCARow ? firstCCARow - 1 : lastAssignmentRow;
-        const avgRow = ['', 'Average', '', { f: `=IFERROR(AVERAGE(D3:D${categoryEndRow}),"")` }, '', { f: `=IFERROR(AVERAGE(F3:F${categoryEndRow}),"")` }, '', { f: `=IFERROR(AVERAGE(H3:H${categoryEndRow}),"")` }, '', { f: `=IFERROR(AVERAGE(J3:J${categoryEndRow}),"")` }];
+        // Move formulas to master cells (C, E, G, I) since we're merging with the right cells (D, F, H, J)
+        const avgRow = ['', 'Average', { f: `=IFERROR(AVERAGE(D3:D${categoryEndRow}),"")` }, '', { f: `=IFERROR(AVERAGE(F3:F${categoryEndRow}),"")` }, '', { f: `=IFERROR(AVERAGE(H3:H${categoryEndRow}),"")` }, '', { f: `=IFERROR(AVERAGE(J3:J${categoryEndRow}),"")` }, ''];
         data.push(avgRow);
 
         // Row 3: Empty
@@ -243,10 +251,11 @@ class ExcelExport {
 
         // Weights section (K, A, T, C order) - convert percentages to decimals and reference dynamic category averages
         // Each row multiplies its own C column (average) by its own E column (weight)
-        data.push(['', 'Knowledge Average', { f: `=IFERROR(D${categoryAveragesRow},"")` }, '✓', this.courseData.weights.knowledge / 100, '', { f: `=IFERROR(C${weightsRowStart}*E${weightsRowStart},"")` }]);
-        data.push(['', 'Application Average', { f: `=IFERROR(F${categoryAveragesRow},"")` }, '✓', this.courseData.weights.application / 100, '', { f: `=IFERROR(C${weightsRowStart + 1}*E${weightsRowStart + 1},"")` }]);
-        data.push(['', 'Thinking Average', { f: `=IFERROR(H${categoryAveragesRow},"")` }, '✓', this.courseData.weights.thinking / 100, '', { f: `=IFERROR(C${weightsRowStart + 2}*E${weightsRowStart + 2},"")` }]);
-        data.push(['', 'Communication Average', { f: `=IFERROR(J${categoryAveragesRow},"")` }, '✓', this.courseData.weights.communication / 100, '', { f: `=IFERROR(C${weightsRowStart + 3}*E${weightsRowStart + 3},"")` }]);
+        // Reference C, E, G, I instead of D, F, H, J since formulas moved to master cells of merged ranges
+        data.push(['', 'Knowledge Average', { f: `=IFERROR(C${categoryAveragesRow},"")` }, '✓', this.courseData.weights.knowledge / 100, '', { f: `=IFERROR(C${weightsRowStart}*E${weightsRowStart},"")` }]);
+        data.push(['', 'Application Average', { f: `=IFERROR(E${categoryAveragesRow},"")` }, '✓', this.courseData.weights.application / 100, '', { f: `=IFERROR(C${weightsRowStart + 1}*E${weightsRowStart + 1},"")` }]);
+        data.push(['', 'Thinking Average', { f: `=IFERROR(G${categoryAveragesRow},"")` }, '✓', this.courseData.weights.thinking / 100, '', { f: `=IFERROR(C${weightsRowStart + 2}*E${weightsRowStart + 2},"")` }]);
+        data.push(['', 'Communication Average', { f: `=IFERROR(I${categoryAveragesRow},"")` }, '✓', this.courseData.weights.communication / 100, '', { f: `=IFERROR(C${weightsRowStart + 3}*E${weightsRowStart + 3},"")` }]);
         data.push(['', 'CCA Average', { f: ccaFormula }, 'x', this.courseData.weights.cca / 100, '', { f: `=IFERROR(C${weightsRowStart + 4}*E${weightsRowStart + 4},"")` }]);
 
         // Final mark row - sum of the 5 calculated values above (merge E and F columns)
