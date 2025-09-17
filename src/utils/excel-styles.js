@@ -2,11 +2,46 @@
 class ExcelStyles {
     constructor(assignmentCategories = []) {
         this.assignmentCategories = assignmentCategories;
+
+        // Border style constants
+        this.BORDERS = {
+            MEDIUM: { style: 'medium' },
+            THIN: { style: 'thin' },
+            NONE: { style: 'none' }
+        };
+
+        // Column groups for easier maintenance
+        this.COLUMNS = {
+            VERTICAL_DIVIDERS: [1, 2, 4, 6, 8, 10], // A|B, B|C, D|E, F|G, H|I, J|K
+            VERTICAL_DIVIDERS_LEFT: [2, 3, 5, 7, 9, 11], // Left side of above
+            PERCENTAGE_COLS: [4, 6, 8, 10, 12, 13, 14, 15, 16], // D, F, H, J, L, M, N, O, P
+            ASSIGNMENT_RANGE: { start: 1, end: 10 }, // A to J
+            CALCULATION_RANGE: { start: 11, end: 16 }, // K to P
+            MERGED_PERCENTAGE: [4, 6, 8, 10], // D, F, H, J
+            INPUT_COLS: [3, 5, 7, 9] // C, E, G, I
+        };
+
+        // Fill colors
+        this.FILLS = {
+            GRAY: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD3D3D3' } },
+            BLUE: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F81BD' } },
+            HEADER_GRAY: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0F0F0' } },
+            COURSE_BLUE: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCE6F1' } }
+        };
     }
 
     // Set assignment categories data needed for styling
     setAssignmentCategories(assignmentCategories) {
         this.assignmentCategories = assignmentCategories;
+    }
+
+    // Set custom row heights
+    setRowHeights(worksheet) {
+        // Find the Category row and set its height to 30
+        const categoryRow = this.findCategoryRow(worksheet);
+        if (categoryRow) {
+            worksheet.getRow(categoryRow).height = 30;
+        }
     }
 
     // Main styling method - applies all styling to the worksheet
@@ -15,9 +50,17 @@ class ExcelStyles {
         const rowCount = worksheet.rowCount;
         const colCount = 16; // A to P
 
-        // NEW APPROACH: Start with clean slate, build up borders strategically
+        // ⚠️  CRITICAL ORDER: These steps have dependencies - don't reorder without testing!
+        //
+        // Dependencies:
+        // - Steps 3 & 3.5: Vertical borders must be applied before horizontal (conflicts)
+        // - Step 5.5: Merged cell fixes need assignment borders to exist first
+        // - Step 9: Gray shading must be LAST to preserve structural borders
 
-        // 1. Apply basic formatting (alignment, fonts, no borders initially)
+        // 0. Set row heights (must be done first to avoid being overridden)
+        this.setRowHeights(worksheet);
+
+        // 1. Apply basic formatting (alignment, fonts, number formats)
         this.applyBasicFormattingNoBorders(worksheet, rowCount, colCount);
 
         // 2. Update summary section with X and = symbols
@@ -25,6 +68,9 @@ class ExcelStyles {
 
         // 3. Apply structural medium borders (vertical section dividers)
         this.applyVerticalSectionBorders(worksheet, rowCount);
+
+        // 3.5. Apply specific vertical borders for category/average surrounding context
+        this.applyCategoryContextBorders(worksheet);
 
         // 4. Apply medium horizontal borders at unit boundaries
         this.applyUnitBorders(worksheet);
@@ -45,6 +91,9 @@ class ExcelStyles {
         // 8. Apply final mark styling (borders and shading)
         this.applyFinalMarkStyling(worksheet);
 
+        // 8.5. Apply CCA unit border specifically
+        this.applyCCAUnitBorder(worksheet);
+
         // 9. Apply gray shading LAST, preserving structural borders
         this.applyGrayShadingPreservingStructure(worksheet);
     }
@@ -57,7 +106,7 @@ class ExcelStyles {
             wrapText: true
         };
 
-        const percentageCols = [4, 6, 8, 10, 12, 13, 14, 15, 16]; // D, F, H, J, L, M, N, O, P (1-indexed)
+        const percentageCols = this.COLUMNS.PERCENTAGE_COLS;
 
         // Apply formatting to all cells
         for (let row = 1; row <= rowCount; row++) {
@@ -75,21 +124,13 @@ class ExcelStyles {
                 // Header row formatting (row 2)
                 if (row === 2) {
                     cell.font = { bold: true };
-                    cell.fill = {
-                        type: 'pattern',
-                        pattern: 'solid',
-                        fgColor: { argb: 'FFF0F0F0' }
-                    };
+                    cell.fill = this.FILLS.HEADER_GRAY;
                 }
 
                 // Course name formatting (row 1, column B)
                 if (row === 1 && col === 2) {
-                    cell.font = { bold: true, size: 14 };
-                    cell.fill = {
-                        type: 'pattern',
-                        pattern: 'solid',
-                        fgColor: { argb: 'FFDCE6F1' }
-                    };
+                    cell.font = { bold: true, size: 14, color: { argb: 'FFFF0000' } }; // Red text
+                    // No background fill
                 }
 
                 // Unit cell formatting (column A, contains "unit" or "cca")
@@ -109,39 +150,64 @@ class ExcelStyles {
         }
     }
 
-    // Apply medium vertical borders between main sections
+    // Apply medium vertical borders between main sections - completely rewritten for deterministic behavior
     applyVerticalSectionBorders(worksheet, rowCount) {
-        // Define the column boundaries that should have medium vertical borders
-        // A|B, B|C, D|E, F|G, H|I, J|K (but NOT K|L and beyond)
-        const verticalBorderColumns = [1, 2, 4, 6, 8, 10]; // After columns A, B, D, F, H, J (removed K=11)
+        // Find Category/Average rows for special handling
+        const categoryRow = this.findCategoryRow(worksheet);
+        const summaryStartRow = this.findSummarySection(worksheet);
+        const finalMarkRow = this.findFinalMarkRow(worksheet);
+
+        // Define which rows should have NO vertical borders at all
+        const excludedRows = new Set();
+
+        // Exclude rows surrounding Category/Average
+        if (categoryRow) {
+            excludedRows.add(categoryRow - 1); // Row above Category
+            excludedRows.add(categoryRow + 2); // Row below Average
+        }
+
+        // Exclude summary section rows (but not Category/Average themselves)
+        if (summaryStartRow && finalMarkRow) {
+            for (let row = summaryStartRow; row <= finalMarkRow; row++) {
+                excludedRows.add(row);
+            }
+        }
+
+        // Apply vertical borders to all non-excluded rows
+        const verticalBorderColumns = this.COLUMNS.VERTICAL_DIVIDERS; // [1, 2, 4, 6, 8, 10]
 
         for (let row = 1; row <= rowCount; row++) {
-            // Check if this row is in the summary section where we should skip vertical borders
-            if (this.isInSummarySection(worksheet, row)) {
-                continue; // Skip vertical borders for summary section rows
+            // Skip excluded rows completely
+            if (excludedRows.has(row)) {
+                continue;
             }
 
+            // Apply vertical borders for this row
             for (let col of verticalBorderColumns) {
                 const cell = worksheet.getCell(row, col);
-
-                // Ensure cell has a border object
                 if (!cell.border) cell.border = {};
 
-                // Apply medium border to the right edge of this cell
+                // Apply medium border to the right edge
                 cell.border = {
                     ...cell.border,
-                    right: { style: 'medium' }
+                    right: this.BORDERS.MEDIUM
                 };
 
-                // Also apply medium border to the left edge of the next cell for consistency
+                // Apply to left edge of next cell for consistency
                 const nextCell = worksheet.getCell(row, col + 1);
                 if (!nextCell.border) nextCell.border = {};
                 nextCell.border = {
                     ...nextCell.border,
-                    left: { style: 'medium' }
+                    left: this.BORDERS.MEDIUM
                 };
             }
         }
+    }
+
+    // No-op method - vertical borders are now prevented from being applied to surrounding rows
+    applyCategoryContextBorders(worksheet) {
+        // This method is no longer needed since applyVerticalSectionBorders
+        // now skips the rows surrounding Category/Average section entirely
     }
 
     // Check if a row is in the summary section where vertical borders should be removed
@@ -155,13 +221,13 @@ class ExcelStyles {
         if (!finalMarkRow) return false;
 
         // Summary section includes:
-        // - Category/Average rows (categoryRow and categoryRow+1)
+        // - Category/Average rows (categoryRow and categoryRow+1) - but NOT the surrounding rows
         // - All summary rows from "Knowledge Average" to "Final mark"
         const summaryStartRow = this.findSummarySection(worksheet);
         if (!summaryStartRow) return false;
 
         // Check if row is in any of these ranges:
-        // 1. Category/Average section (2 rows)
+        // 1. Category/Average section only (2 rows total, not including surrounding rows)
         const isCategorySection = row >= categoryRow && row <= categoryRow + 1;
 
         // 2. Summary section (from Knowledge Average to Final mark)
@@ -256,6 +322,7 @@ class ExcelStyles {
                         bottom: { style: 'medium' }
                     };
                 }
+
             }
         });
     }
@@ -528,22 +595,50 @@ class ExcelStyles {
         // Find the category headers row (contains "Knowledge and Understanding", "Application", etc.)
         const categoryRow = this.findCategoryRow(worksheet);
         if (categoryRow) {
-            // Apply thick border from column B to J for category headers
+            // Apply medium horizontal borders above Category and below Average
+            // AND ensure vertical borders are present within the Category/Average rows
+            const verticalBorderColumns = this.COLUMNS.VERTICAL_DIVIDERS; // [1, 2, 4, 6, 8, 10]
+
             for (let col = 2; col <= 10; col++) {
-                const cell = worksheet.getCell(categoryRow, col);
-                const cellBelow = worksheet.getCell(categoryRow + 1, col);
+                const categoryCell = worksheet.getCell(categoryRow, col);
+                const averageCell = worksheet.getCell(categoryRow + 1, col);
 
-                cell.border = {
-                    ...cell.border,
-                    top: { style: 'medium' }
-                    // Remove vertical borders for Category/Average rows
+                // Apply horizontal borders
+                categoryCell.border = {
+                    ...categoryCell.border,
+                    top: this.BORDERS.MEDIUM
                 };
 
-                cellBelow.border = {
-                    ...cellBelow.border,
-                    bottom: { style: 'medium' }
-                    // Remove vertical borders for Category/Average rows
+                averageCell.border = {
+                    ...averageCell.border,
+                    bottom: this.BORDERS.MEDIUM
                 };
+
+                // Add vertical borders for Category/Average rows (since they're skipped by applyVerticalSectionBorders)
+                if (verticalBorderColumns.includes(col)) {
+                    // Apply medium border to the right edge of this cell
+                    categoryCell.border = {
+                        ...categoryCell.border,
+                        right: this.BORDERS.MEDIUM
+                    };
+                    averageCell.border = {
+                        ...averageCell.border,
+                        right: this.BORDERS.MEDIUM
+                    };
+
+                    // Also apply medium border to the left edge of the next cell
+                    const nextCategoryCell = worksheet.getCell(categoryRow, col + 1);
+                    const nextAverageCell = worksheet.getCell(categoryRow + 1, col + 1);
+
+                    nextCategoryCell.border = {
+                        ...nextCategoryCell.border,
+                        left: this.BORDERS.MEDIUM
+                    };
+                    nextAverageCell.border = {
+                        ...nextAverageCell.border,
+                        left: this.BORDERS.MEDIUM
+                    };
+                }
             }
         }
     }
@@ -633,16 +728,24 @@ class ExcelStyles {
             fgColor: { argb: 'FF4F81BD' } // Medium blue
         };
 
-        // Apply medium border underneath final mark merged cell (E:F)
+        // Apply medium border underneath final mark merged cell (E:F) and left side of E
         const mergedCellE = worksheet.getCell(finalMarkRow, 5); // Column E
         const mergedCellF = worksheet.getCell(finalMarkRow, 6); // Column F
-        [mergedCellE, mergedCellF].forEach(cell => {
-            if (!cell.border) cell.border = {};
-            cell.border = {
-                ...cell.border,
-                bottom: { style: 'medium' }
-            };
-        });
+
+        // Column E: bottom and left medium borders
+        if (!mergedCellE.border) mergedCellE.border = {};
+        mergedCellE.border = {
+            ...mergedCellE.border,
+            bottom: this.BORDERS.MEDIUM,
+            left: this.BORDERS.MEDIUM
+        };
+
+        // Column F: only bottom medium border
+        if (!mergedCellF.border) mergedCellF.border = {};
+        mergedCellF.border = {
+            ...mergedCellF.border,
+            bottom: this.BORDERS.MEDIUM
+        };
 
         // Apply medium border all around final percentage section (column G)
         // But remove vertical borders from the row below CCA Average as requested
@@ -655,55 +758,92 @@ class ExcelStyles {
             right: { style: 'medium' }
         };
 
-        // Remove vertical medium borders from the final mark row (row below CCA Average)
+        // Remove vertical borders from columns A, B, C below CCA Average cell (final mark row)
         // but keep the borders around the final mark and percentage area (columns E, F, G)
-        for (let col = 2; col <= 4; col++) { // Columns B, C, D - remove vertical borders
+        for (let col = 1; col <= 3; col++) { // Columns A, B, C - remove vertical borders
             const cell = worksheet.getCell(finalMarkRow, col);
             if (cell.border) {
-                if (cell.border.left && cell.border.left.style === 'medium') {
-                    cell.border.left = { style: 'thin' }; // Downgrade to thin or remove
+                // Remove vertical borders completely (set to none)
+                if (cell.border.left) {
+                    cell.border.left = this.BORDERS.NONE;
                 }
-                if (cell.border.right && cell.border.right.style === 'medium') {
-                    cell.border.right = { style: 'thin' }; // Downgrade to thin or remove
+                if (cell.border.right) {
+                    cell.border.right = this.BORDERS.NONE;
                 }
             }
         }
     }
 
-    // Find the final mark row
+    // Universal method to find a row containing specific text in a specific column
+    findRowContaining(worksheet, searchText, columnIndex) {
+        for (let row = 1; row <= worksheet.rowCount; row++) {
+            const cell = worksheet.getCell(row, columnIndex);
+            if (cell.value && String(cell.value).includes(searchText)) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    // Convenience methods using the universal finder
     findFinalMarkRow(worksheet) {
-        // Search for the row containing "Final mark"
-        for (let row = 1; row <= worksheet.rowCount; row++) {
-            const cell = worksheet.getCell(row, 5); // Column E
-            if (cell.value && String(cell.value).includes('Final mark')) {
-                return row;
-            }
-        }
-        return null;
+        return this.findRowContaining(worksheet, 'Final mark', 5); // Column E
     }
 
-    // Find the row containing category headers
     findCategoryRow(worksheet) {
-        // Search for the row containing "Knowledge and Understanding"
-        for (let row = 1; row <= worksheet.rowCount; row++) {
-            const cell = worksheet.getCell(row, 4); // Column D
-            if (cell.value && String(cell.value).includes('Knowledge and Understanding')) {
-                return row;
-            }
-        }
-        return null;
+        return this.findRowContaining(worksheet, 'Knowledge and Understanding', 3); // Column C
     }
 
-    // Find the row where summary section begins
     findSummarySection(worksheet) {
-        // Search for the row containing "Knowledge Average"
+        return this.findRowContaining(worksheet, 'Knowledge Average', 2); // Column B
+    }
+
+    // Apply specific medium border under CCA unit in column A
+    applyCCAUnitBorder(worksheet) {
+        // Find CCA unit row
+        let ccaRow = null;
         for (let row = 1; row <= worksheet.rowCount; row++) {
-            const cell = worksheet.getCell(row, 2); // Column B
-            if (cell.value && String(cell.value).includes('Knowledge Average')) {
-                return row;
+            const cell = worksheet.getCell(row, 1);
+            if (cell.value) {
+                const cellValue = String(cell.value).toLowerCase();
+                if (cellValue.includes('cca') || cellValue.includes('culminating')) {
+                    ccaRow = row;
+                    break;
+                }
             }
         }
-        return null;
+
+        if (!ccaRow) return;
+
+        // Find the row after CCA unit ends (next unit or summary section)
+        let rowAfterCCA = null;
+        for (let row = ccaRow + 1; row <= worksheet.rowCount; row++) {
+            const cellA = worksheet.getCell(row, 1);
+            const cellB = worksheet.getCell(row, 2);
+
+            // Check if we hit another unit in column A
+            if (cellA.value && String(cellA.value).toLowerCase().includes('unit')) {
+                rowAfterCCA = row;
+                break;
+            }
+
+            // Check if we hit summary section in column B
+            if (cellB.value && (String(cellB.value).includes('Category') || String(cellB.value).includes('Knowledge Average'))) {
+                rowAfterCCA = row;
+                break;
+            }
+        }
+
+        if (!rowAfterCCA) return;
+
+        // Apply medium TOP border one row higher than where we found the next section
+        const targetRow = rowAfterCCA - 1;
+        const cellBelowCCA = worksheet.getCell(targetRow, 1);
+        if (!cellBelowCCA.border) cellBelowCCA.border = {};
+        cellBelowCCA.border = {
+            ...cellBelowCCA.border,
+            top: this.BORDERS.MEDIUM
+        };
     }
 }
 

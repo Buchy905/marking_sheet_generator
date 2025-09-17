@@ -222,8 +222,8 @@ class ExcelExport {
             ccaFormula = `=IFERROR(AVERAGE(D${categoryAveragesRow},F${categoryAveragesRow},H${categoryAveragesRow},J${categoryAveragesRow}),"")`;
         }
 
-        // Row 1: Category headers (K, A, T, C order) - these will be merged with cells to the left
-        const categoryRow = ['', 'Category', '', 'Knowledge and Understanding', '', 'Application', '', 'Thinking', '', 'Communication'];
+        // Row 1: Category headers (K, A, T, C order) - text in master cells of merges (leftmost cell)
+        const categoryRow = ['', 'Category', 'Knowledge and Understanding', '', 'Application', '', 'Thinking', '', 'Communication', ''];
         data.push(categoryRow);
 
         // Add merge ranges for category headers (merge with left cells)

@@ -5,7 +5,8 @@
       "Bash(mkdir:*)",
       "Bash(node:*)",
       "Bash(dir dist)",
-      "Bash(start index.html)"
+      "Bash(start index.html)",
+      "Bash(git push:*)"
     ],
     "deny": [],
     "ask": []
